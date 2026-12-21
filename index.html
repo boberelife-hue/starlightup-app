@@ -81,11 +81,11 @@ body{background:#0b0e14;color:#fff;padding-bottom:85px}
 <script>
 (function(){
   var sTag = document.createElement('script');
-  sTag.src = 'https:' + 'https://telegram.org';
+  sTag.src = 'https://telegram.org';
   sTag.onload = startApp;
   sTag.onerror = startApp;
   document.head.appendChild(sTag);
-  setTimeout(function(){ if(!window._started) startApp(); }, 600);
+  setTimeout(function(){ if(!window._started) startApp(); }, 700);
 
   function startApp(){
     if(window._started) return;
@@ -160,8 +160,7 @@ body{background:#0b0e14;color:#fff;padding-bottom:85px}
       {id:'durov',cat:'new',n:'DUROV',p:12,i:'🕶️',items:new Array({n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Snoop Dogg',p:12,i:'🕶️',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1})},
       {id:'base1',cat:'base',n:'Стартовый',p:5,i:'📦',items:new Array({n:'Jelly Bunny',p:24.7,i:'🐰',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1},{n:'3 GRAM',p:3,i:'💎',nft:0})}
     );
-
-    var KEY = 'slu_v6_' + UID;
+    var KEY = 'slu_v7_' + UID;
     var DAY_MS = 86400000;
     var st = {
       tab:'play', view:'menu', bal:0, dep:0, bon:{}, promo:false,
@@ -275,6 +274,301 @@ body{background:#0b0e14;color:#fff;padding-bottom:85px}
         }
 
         var b1 = el('button', 'btn b-pri', '💎 Оплатить через CryptoBot'); b1.onclick = function(){ pay('CryptoBot'); };
+        var b2 = el('button', 'btn b-ice', '⭐ Оплатить Telegram Stars'); b2.onclick = function(){ pay('Telegram Stars'); };
+        var b3 = el('button', 'btn b-out', '🪙 Оплатить GRAM'); b3.onclick = function(){ pay('GRAM'); };
+        var b4 = el('button', 'btn b-out', 'Закрыть'); b4.onclick = closeM;
+        box.appendChild(b1); box.appendChild(b2); box.appendChild(b3); box.appendChild(b4);
+      });
+    }
+
+    function rollCase(c){
+      if(c.cat === 'daily'){ if(Date.now() < st.nextDaily) return; st.nextDaily = Date.now() + DAY_MS; }
+      else if(c.cat === 'bonus'){ if(st.bon[c.id] || st.dep < c.req) return; st.bon[c.id] = 1; }
+      else { if(st.bal < c.p) return toast('Недостаточно GRAM! Пополните баланс.'); st.bal -= c.p; }
+
+      var pr = c.items.at(Math.floor(Math.random() * c.items.length));
+      if(!pr.nft && pr.n.indexOf('GRAM') > -1) st.bal += pr.p;
+      else st.inv.unshift({uid:Date.now(), n:pr.n, p:pr.p, i:pr.i, nft:pr.nft});
+      save(); st.modalCid = null; render();
+
+      openM(function(box){
+        var wrap = el('div', ''); wrap.style.textAlign = 'center';
+        var wLbl = el('div', '', 'ВЫ ВЫИГРАЛИ!'); wLbl.style.cssText = 'color:#38bdf8;font-weight:800;font-size:14px';
+        var ico = el('div', '', pr.i); ico.style.cssText = 'font-size:64px;margin:10px 0';
+        wrap.appendChild(wLbl); wrap.appendChild(ico); wrap.appendChild(el('h3', '', pr.n));
+        wrap.appendChild(el('div', 'tag', pr.p + ' GRAM'));
+        if(pr.nft){
+          var wb = el('button', 'btn b-pri', 'Вывести');
+          wb.onclick = function(){ toast('Подарок выводится, ожидайте!'); closeM(); };
+          wrap.appendChild(wb);
+        }
+        var cb = el('button', 'btn b-out', 'Забрать'); cb.onclick = closeM;
+        wrap.appendChild(cb); box.appendChild(wrap);
+      });
+    }
+
+    function openCase(c){
+      st.modalCid = c.id;
+      openM(function(box){
+        var top = el('div', ''); top.style.textAlign = 'center';
+        var ico = el('div', '', c.i); ico.style.fontSize = '48px';
+        top.appendChild(ico); top.appendChild(el('h3', '', c.n));
+
+        var btn = el('button', 'btn b-pri', 'Открыть за ' + c.p + ' GRAM');
+        if(c.cat === 'daily'){
+          btn.id = 'dBtn';
+          var rem = Math.max(0, st.nextDaily - Date.now());
+          btn.disabled = rem > 0;
+          btn.textContent = rem > 0 ? ('Доступно через ' + fmt(rem)) : 'Открыть бесплатно';
+          btn.onclick = function(){ rollCase(c); };
+        } else if(c.cat === 'bonus'){
+          if(st.bon[c.id]){ btn.disabled = true; btn.textContent = 'Уже открыт'; }
+          else if(st.dep < c.req){ btn.disabled = true; btn.textContent = 'Нужно депозитов: ' + c.req + ' GRAM (сейчас ' + st.dep + ')'; }
+          else { btn.textContent = 'Открыть бонусный кейс'; btn.onclick = function(){ rollCase(c); }; }
+        } else {
+          btn.onclick = function(){ rollCase(c); };
+        }
+        top.appendChild(btn); box.appendChild(top);
+
+        box.appendChild(el('div', 'sec', 'Содержимое кейса:'));
+        var gr = el('div', 'grid');
+        c.items.forEach(function(it){
+          var cd = el('div', 'card');
+          var em = el('div', '', it.i); em.style.fontSize = '34px';
+          cd.appendChild(em); cd.appendChild(el('div', '', it.n)); cd.appendChild(el('div', 'tag', it.p + ' GRAM'));
+          gr.appendChild(cd);
+        });
+        box.appendChild(gr);
+        var cl = el('button', 'btn b-out', 'Закрыть'); cl.onclick = closeM;
+        box.appendChild(cl);
+      });
+    }
+
+    function getBetSum(){
+      return st.inv.filter(function(x){ return st.sel.indexOf(x.uid) > -1; }).reduce(function(a,b){ return a + b.p; }, 0);
+    }
+
+    function openTargetPicker(){
+      var sum = getBetSum();
+      var list = NFTS.filter(function(x){ return x.p > sum; });
+      openM(function(box){
+        box.appendChild(el('h3', '', 'Выберите целевой NFT'));
+        var gr = el('div', 'grid'); gr.style.marginTop = '10px';
+        list.forEach(function(n){
+          var cd = el('div', 'card');
+          var em = el('div', '', n.i); em.style.fontSize = '34px';
+          cd.appendChild(em); cd.appendChild(el('div', '', n.n)); cd.appendChild(el('div', 'tag', n.p + ' GRAM'));
+          cd.onclick = function(){ st.target = n; closeM(); render(); };
+          gr.appendChild(cd);
+        });
+        box.appendChild(gr);
+        var cl = el('button', 'btn b-out', 'Закрыть'); cl.onclick = closeM;
+        box.appendChild(cl);
+      });
+    }
+
+    function doSpin(){
+      if(st.spin) return;
+      var sum = getBetSum();
+      if(sum <= 0) return toast('Выберите NFT подарок снизу');
+      if(!st.target || st.target.p <= sum) return toast('Выберите цель дороже ставки');
+
+      var ch = Math.min(85, Math.max(1, (sum / st.target.p) * 85));
+      var win = (Math.random() * 100) <= ch;
+      st.spin = true;
+      var deg = win ? (Math.random() * ch * 3.6) : (ch * 3.6 + Math.random() * (100 - ch) * 3.6);
+      st.ang = st.ang + 1440 + (360 - deg - (st.ang % 360));
+      render();
+
+      setTimeout(function(){
+        st.spin = false;
+        st.inv = st.inv.filter(function(x){ return st.sel.indexOf(x.uid) === -1; });
+        st.sel = new Array();
+        if(win){
+          st.inv.unshift({uid:Date.now(), n:st.target.n, p:st.target.p, i:st.target.i, nft:1});
+          toast('🎉 Успех! Получен ' + st.target.n);
+        } else {
+          toast('❄️ Не повезло!');
+        }
+        save(); render();
+      }, 3600);
+    }
+    function render(){
+      document.getElementById('balVal').textContent = st.bal.toFixed(2);
+      var app = document.getElementById('app');
+      app.innerHTML = '';
+
+      if(st.tab === 'profile'){
+        var ptop = el('div', 'prof-top');
+        var alg = el('div', 'ava-lg'); fillAvatar(alg);
+        var pinfo = el('div', '');
+        var pn = el('div', '', NAME); pn.style.cssText = 'font-size:17px;font-weight:800';
+        var pt = el('div', '', TAG); pt.style.cssText = 'font-size:12px;color:#38bdf8;margin-top:2px';
+        pinfo.appendChild(pn); pinfo.appendChild(pt); ptop.appendChild(alg); ptop.appendChild(pinfo);
+        app.appendChild(ptop);
+
+        var bcard = el('div', 'card'); bcard.style.cssText = 'text-align:left;margin-bottom:12px;cursor:default';
+        bcard.appendChild(el('div', '', 'Игровой баланс'));
+        var bnum = el('div', '', '💎 ' + st.bal.toFixed(2) + ' GRAM'); bnum.style.cssText = 'font-size:22px;font-weight:900;margin:4px 0';
+        bcard.appendChild(bnum);
+        var dnum = el('div', '', 'Всего пополнено: ' + st.dep.toFixed(2) + ' GRAM'); dnum.style.cssText = 'font-size:12px;color:#8b98b0';
+        bcard.appendChild(dnum);
+        var wbtn = el('button', 'btn b-out b-sm', 'Вывод недоступен');
+        wbtn.onclick = function(){ toast('ЭТО ИГРОВОЙ БАЛАНС - ОН НЕ ВЫВОДИТСЯ'); };
+        bcard.appendChild(wbtn); app.appendChild(bcard);
+
+        var rcard = el('div', 'card'); rcard.style.cssText = 'text-align:left;margin-bottom:12px;cursor:default';
+        var rt = el('div', '', '📜 Правила игры'); rt.style.cssText = 'font-weight:800;margin-bottom:5px';
+        var rtxt = el('div', '', 'Кейсы дают возможность выиграть дорогие призы при их открытии в том числе нфт подарки');
+        rtxt.style.cssText = 'font-size:13px;color:#cbd5e1;line-height:1.4';
+        rcard.appendChild(rt); rcard.appendChild(rtxt); app.appendChild(rcard);
+
+        app.appendChild(el('div', 'sec', '🎒 Ваши подарки (' + st.inv.length + ')'));
+        if(!st.inv.length){
+          var emp = el('div', '', 'Инвентарь пуст'); emp.style.cssText = 'color:#8b98b0;font-size:13px';
+          app.appendChild(emp);
+        } else {
+          var gr = el('div', 'grid');
+          st.inv.forEach(function(item, idx){
+            var cd = el('div', 'card'); cd.style.cursor = 'default';
+            var em = el('div', '', item.i); em.style.fontSize = '38px';
+            cd.appendChild(em); cd.appendChild(el('div', '', item.n)); cd.appendChild(el('div', 'tag', item.p + ' GRAM'));
+            if(item.nft){
+              var wb = el('button', 'btn b-pri b-sm', 'Вывести');
+              wb.onclick = function(){ toast('Подарок выводится, ожидайте!'); };
+              cd.appendChild(wb);
+            }
+            var sb = el('button', 'btn b-out b-sm', 'Продать');
+            sb.onclick = function(){ st.bal += item.p; st.inv.splice(idx, 1); save(); render(); toast('Подарок продан за GRAM'); };
+            cd.appendChild(sb); gr.appendChild(cd);
+          });
+          app.appendChild(gr);
+        }
+        return;
+      }
+
+      if(st.view === 'menu'){
+        var topT = el('div', ''); topT.style.cssText = 'text-align:center;margin-top:12px';
+        topT.appendChild(el('h2', '', 'Выберите режим'));
+        var subT = el('div', '', 'Открывайте кейсы или улучшайте NFT'); subT.style.cssText = 'font-size:13px;color:#8b98b0;margin-top:4px';
+        topT.appendChild(subT); app.appendChild(topT);
+
+        var sp = el('div', 'split');
+        var c1 = el('div', 'mcard');
+        var ic1 = el('div', '', '🎁'); ic1.style.fontSize = '44px'; c1.appendChild(ic1);
+        var t1 = el('div', '', 'Кейсы'); t1.style.cssText = 'font-size:18px;font-weight:800;margin-top:8px'; c1.appendChild(t1);
+        var s1 = el('div', '', 'Ежедневный, бонусные, новые'); s1.style.cssText = 'font-size:12px;color:#8b98b0;margin-top:4px'; c1.appendChild(s1);
+        c1.onclick = function(){ st.view = 'cases'; render(); };
+
+        var c2 = el('div', 'mcard ice');
+        var ic2 = el('div', '', '🎄'); ic2.style.fontSize = '44px'; c2.appendChild(ic2);
+        var t2 = el('div', '', 'Апгрейды'); t2.style.cssText = 'font-size:18px;font-weight:800;margin-top:8px;color:#38bdf8'; c2.appendChild(t2);
+        var s2 = el('div', '', 'Улучшить NFT до 10x'); s2.style.cssText = 'font-size:12px;color:#8b98b0;margin-top:4px'; c2.appendChild(s2);
+        c2.onclick = function(){ st.view = 'up'; render(); };
+
+        sp.appendChild(c1); sp.appendChild(c2); app.appendChild(sp);
+        return;
+      }
+
+      if(st.view === 'cases'){
+        var bk = el('button', 'back', '← Назад в меню'); bk.onclick = function(){ st.view = 'menu'; render(); };
+        app.appendChild(bk);
+
+        function addSection(title, cat, isNew){
+          var sh = el('div', 'sec', title);
+          if(isNew) sh.appendChild(el('span', 'newb', 'NEW'));
+          app.appendChild(sh);
+
+          var gr = el('div', 'grid');
+          CASES.filter(function(c){ return c.cat === cat; }).forEach(function(c){
+            var cd = el('div', 'card' + (cat === 'bonus' ? ' bon' : ''));
+            var em = el('div', '', c.i); em.style.fontSize = '38px';
+            cd.appendChild(em); cd.appendChild(el('div', '', c.n));
+
+            if(cat === 'daily'){
+              var rem = Math.max(0, st.nextDaily - Date.now());
+              var tg = el('div', 'tag', rem > 0 ? ('⏳ ' + fmt(rem)) : 'Бесплатно'); tg.id = 'dTimer';
+              cd.appendChild(tg);
+            } else if(cat === 'bonus'){
+              var op = Boolean(st.bon[c.id]);
+              var pct = Math.min(100, (st.dep / c.req) * 100);
+              if(op) cd.classList.add('off');
+              cd.appendChild(el('div', 'tag', op ? 'Открыт' : (pct >= 100 ? 'Доступно!' : (st.dep + '/' + c.req + ' GRAM'))));
+              var pb = el('div', 'pbar'); var pf = el('div', 'pfill'); pf.style.width = pct + '%';
+              pb.appendChild(pf); cd.appendChild(pb);
+            } else {
+              cd.appendChild(el('div', 'tag', c.p + ' GRAM'));
+            }
+            cd.onclick = function(){ openCase(c); };
+            gr.appendChild(cd);
+          });
+          app.appendChild(gr);
+        }
+
+        addSection('☀️ Ежедневный кейс', 'daily', false);
+        addSection('🔥 Бонусные кейсы (1 раз за депозит)', 'bonus', false);
+        addSection('✨ Новые кейсы', 'new', true);
+        addSection('📦 Классические кейсы', 'base', false);
+        return;
+      }
+
+      if(st.view === 'up'){
+        var bk2 = el('button', 'back', '← Назад в меню'); bk2.onclick = function(){ st.view = 'menu'; render(); };
+        app.appendChild(bk2);
+
+        var box = el('div', 'upbox');
+        var utitle = el('div', '', '❄️ Апгрейд NFT'); utitle.style.cssText = 'text-align:center;font-weight:900;font-size:19px;color:#e0f2fe';
+        box.appendChild(utitle);
+
+        var sum = getBetSum();
+        var tp = st.target ? st.target.p : 0;
+        var ch = (sum > 0 && tp > sum) ? Math.min(85, Math.max(1, (sum / tp) * 85)) : 0;
+
+        var ww = el('div', 'wwrap'); ww.appendChild(el('div', 'tree', '🎄'));
+        var wh = el('div', 'wheel'); wh.style.transform = 'rotate(' + st.ang + 'deg)';
+        wh.style.background = 'conic-gradient(#38bdf8 0% ' + ch + '%, #0c4a6e ' + ch + '% 100%)';
+        var wc = el('div', 'wcenter');
+        var cv = el('div', '', ch.toFixed(1) + '%'); cv.style.cssText = 'font-size:26px;font-weight:900;color:#7dd3fc';
+        var cl = el('div', '', ch > 0 ? 'Шанс апгрейда' : 'Выберите NFT'); cl.style.cssText = 'font-size:11px;color:#bae6fd';
+        wc.appendChild(cv); wc.appendChild(cl); wh.appendChild(wc); ww.appendChild(wh); box.appendChild(ww);
+
+        var ctrl = el('div', ''); ctrl.style.cssText = 'background:#082f49;padding:12px;border-radius:14px;border:1px solid #0284c7';
+        var info = el('div', '', 'Ставка: ' + sum.toFixed(2) + ' GRAM  |  Цель: ' + (st.target ? (st.target.i + ' ' + st.target.n + ' (' + st.target.p + ')') : '—'));
+        info.style.cssText = 'font-size:12px;color:#e0f2fe'; ctrl.appendChild(info);
+
+        var mrow = el('div', 'mrow');
+        new Array(2, 5, 10).forEach(function(m){
+          var mb = el('button', 'mbtn', m + 'x');
+          mb.onclick = function(){
+            if(sum <= 0) return toast('Сначала выберите NFT подарок снизу');
+            var valid = NFTS.filter(function(x){ return x.p > sum; });
+            if(!valid.length) return toast('Нет более дорогих NFT');
+            valid.sort(function(a,b){ return Math.abs(a.p - sum * m) - Math.abs(b.p - sum * m); });
+            st.target = valid.at(0); render();
+          };
+          mrow.appendChild(mb);
+        });
+        var tb = el('button', 'mbtn', 'Цель 🎯'); tb.onclick = openTargetPicker; mrow.appendChild(tb);
+        ctrl.appendChild(mrow);
+
+        var sbtn = el('button', 'btn b-ice', st.spin ? 'Крутим...' : 'Улучшить NFT'); sbtn.onclick = doSpin;
+        ctrl.appendChild(sbtn); box.appendChild(ctrl);
+
+        var ntitle = el('div', 'sec', 'Ваши NFT подарки (нажмите для выбора):'); ntitle.style.color = '#bae6fd';
+        box.appendChild(ntitle);
+
+        var nfts = st.inv.filter(function(x){ return x.nft; });
+        if(!nfts.length){
+          var noNft = el('div', '', 'У вас нет NFT подарков. Откройте кейсы!'); noNft.style.cssText = 'font-size:13px;color:#7dd3fc';
+          box.appendChild(noNft);
+        } else {
+          var ngr = el('div', 'grid');
+          nfts.forEach(function(item){
+            var isSel = st.sel.indexOf(item.uid) > -1;
+            var cd = el('div', 'card'); cd.style.background = '#082f49'; cd.style.borderColor = isSel ? '#38bdf8' : '#0369a1';
+            var em = el('div', '', item.i); em.style.fontSize = '36px';
+            cd.appendChild(em); cd.appendChild(el('div', '', item.n)); cd.appendChild(el('div', 'tag', item.p + ' GRAM'));
+```html
 </script>
 </body>
 </html>
