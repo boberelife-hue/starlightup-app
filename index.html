@@ -137,3 +137,200 @@ body{background:#0b0e14;color:#fff;padding-bottom:80px}
     {id:'rom',cat:'new',n:'Романтик',p:20,i:'💘',items:[{n:'Heart Locket',p:1859.06,i:'💖',nft:1},{n:'Perfume Bottle',p:114.15,i:'🧴',nft:1},{n:'Kissed Frog',p:93.89,i:'🐸',nft:1},{n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Diamond Ring',p:59.9,i:'💍',nft:1},{n:'Toy Bear',p:51.05,i:'🧸',nft:1},{n:'Eternal Rose',p:49.69,i:'🌹',nft:1},{n:'Cupid Charm',p:39.13,i:'💘',nft:1},{n:'35 GRAM',p:35,i:'💎',nft:0},{n:'Love Potion',p:28.23,i:'🧪',nft:1},{n:'Ionic Dryer',p:27.39,i:'💇‍♀️',nft:1},{n:'Love Candle',p:25.91,i:'🕯️',nft:1},{n:'Valentine Box',p:23.64,i:'💝',nft:1},{n:'Berry Box',p:18.5,i:'🍓',nft:1}]},
     {id:'bony',cat:'new',n:'Костлявый',p:15,i:'💀',items:[{n:'Kissed Frog',p:93.89,i:'🐸',nft:1},{n:'Love Potion',p:28.23,i:'🧪',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
     {id:'cryp',cat:'new',n:'CRYPTO',p:13.5,i:'🚀',items:[{n:'Loot Bag',p:802.3,i:'🎒',nft:1},{n:'35 GRAM',p:35,i:'💎',nft:0},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
+{id:'durov',cat:'new',n:'DUROV',p:12,i:'🕶️',items:[{n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Snoop Dogg',p:12,i:'🕶️',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
+{id:'base1',cat:'base',n:'Стартовый',p:5,i:'📦',items:[{n:'Jelly Bunny',p:24.7,i:'🐰',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1},{n:'3 GRAM',p:3,i:'💎',nft:0}]}
+];
+var st = {tab:'play',view:'menu',bal:0,dep:0,bon:{},promo:false,nextDaily:0,inv:[],sel:[],target:NFTS[6],ang:0,spin:false,modalCid:null};
+try{
+var s = JSON.parse(localStorage.getItem(KEY));
+if(s){ st.bal=s.bal||0; st.dep=s.dep||0; st.bon=s.bon||{}; st.promo=!!s.promo; st.nextDaily=s.nextDaily||0; st.inv=s.inv||[]; }
+}catch(e){}
+function save(){
+try{ localStorage.setItem(KEY,JSON.stringify({bal:st.bal,dep:st.dep,bon:st.bon,promo:st.promo,nextDaily:st.nextDaily,inv:st.inv})); }catch(e){}
+}
+function toast(m){
+var el=document.getElementById('toast'); el.textContent=m; el.style.display='block';
+clearTimeout(window._t); window._t=setTimeout(function(){el.style.display='none';},2500);
+}
+function fmt(ms){
+var s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;
+return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(sc<10?'0':'')+sc;
+}
+setInterval(function(){
+var rem=Math.max(0,st.nextDaily-Date.now());
+var c=document.getElementById('dTimer');
+if(c) c.textContent=rem>0?'⏳ '+fmt(rem):'Бесплатно';
+var b=document.getElementById('dBtn');
+if(b && st.modalCid==='daily'){
+b.disabled=rem>0;
+b.textContent=rem>0?'Доступно через '+fmt(rem):'Открыть бесплатно';
+}
+},1000);
+window.openM = function(h){ document.getElementById('mBody').innerHTML=h; document.getElementById('modal').classList.add('open'); };
+window.closeM = function(){ st.modalCid=null; document.getElementById('modal').classList.remove('open'); };
+window.openDeposit = function(){
+st.modalCid=null;
+openM('Пополнение (до 1000 GRAM)CryptoBot • Telegram Stars • GRAM'+
+'ОК'+
+''+(st.promo?'✅ +15% к пополнению':'')+''+
+''+
+'10501001000'+
+'💎 CryptoBot'+
+'⭐ Telegram Stars'+
+'🪙 GRAM'+
+'Закрыть');
+};
+window.chkPromo = function(){
+var v=document.getElementById('pInp').value.trim();
+var el=document.getElementById('pStat');
+if(v==='STARLIGHT'){ st.promo=true; el.style.color='#10b981'; el.textContent='✅ +15% к пополнению'; }
+else{ st.promo=false; el.style.color='#ef4444'; el.textContent='Такого промокода не существует'; }
+save();
+};
+window.doDep = function(m){
+var v=parseFloat(document.getElementById('dInp').value);
+if(isNaN(v)||v<=0) return toast('Введите сумму');
+if(v>1000) return toast('Максимум 1000 GRAM за раз');
+var add=v+(st.promo?v*0.15:0);
+st.bal+=add; st.dep+=v; save(); closeM(); render();
+toast('Пополнено ('+m+'): +'+add.toFixed(2)+' GRAM');
+};
+window.openCase = function(id){
+var c=CASES.find(function(x){return x.id===id;});
+st.modalCid=id;
+var btn='Открыть за '+c.p+' GRAM';
+if(c.cat==='daily'){
+var rem=Math.max(0,st.nextDaily-Date.now());
+btn='<button id="dBtn" class="btn b-pri" '+(rem>0?'disabled':'')+' onclick="roll('daily')">'+(rem>0?'Доступно через '+fmt(rem):'Открыть бесплатно')+'';
+}else if(c.cat==='bonus'){
+if(st.bon[c.id]) btn='Уже открыт';
+else if(st.dep<c.req) btn='Нужно депозитов: '+c.req+' GRAM';
+else btn='Открыть бонусный кейс';
+}
+var list=c.items.map(function(it){return ''+it.i+''+it.n+''+it.p+' GRAM';}).join('');
+openM(''+c.i+''+c.n+''+btn+'Содержимое:'+list+'Закрыть');
+};
+window.roll = function(id){
+var c=CASES.find(function(x){return x.id===id;});
+if(c.cat==='daily'){ if(Date.now()<st.nextDaily) return; st.nextDaily=Date.now()+DAY_MS; }
+else if(c.cat==='bonus'){ if(st.bon[c.id]||st.dep<c.req) return; st.bon[c.id]=1; }
+else{ if(st.bal<c.p) return toast('Недостаточно GRAM'); st.bal-=c.p; }
+var pr=c.items[Math.floor(Math.random()*c.items.length)];
+var uid=Date.now();
+if(!pr.nft && pr.n.indexOf('GRAM')>-1) st.bal+=pr.p;
+else st.inv.unshift({uid:uid,n:pr.n,p:pr.p,i:pr.i,nft:pr.nft});
+save(); st.modalCid=null; render();
+openM('ВЫ ВЫИГРАЛИ!'+pr.i+''+pr.n+''+pr.p+' GRAM'+(pr.nft?'Вывести':'')+'Забрать');
+};
+window.sell = function(uid){
+var idx=st.inv.findIndex(function(x){return x.uid===uid;});
+if(idx>-1){ st.bal+=st.inv[idx].p; st.inv.splice(idx,1); save(); render(); toast('Продано за GRAM'); }
+};
+window.togNft = function(uid){
+if(st.spin) return;
+var i=st.sel.indexOf(uid);
+if(i>-1) st.sel.splice(i,1); else st.sel.push(uid);
+var sum=st.inv.filter(function(x){return st.sel.indexOf(x.uid)>-1;}).reduce(function(a,b){return a+b.p;},0);
+if(sum>0 && (!st.target || st.target.p<=sum)){
+var nx=NFTS.slice().reverse().find(function(x){return x.p>sum;});
+if(nx) st.target=nx;
+}
+render();
+};
+window.setMult = function(m){
+var sum=st.inv.filter(function(x){return st.sel.indexOf(x.uid)>-1;}).reduce(function(a,b){return a+b.p;},0);
+if(sum<=0) return toast('Выберите NFT подарок снизу');
+var list=NFTS.filter(function(x){return x.p>sum;});
+if(!list.length) return toast('Нет более дорогих NFT');
+list.sort(function(a,b){return Math.abs(a.p-summ)-Math.abs(b.p-summ);});
+st.target=list[0]; render();
+};
+window.pickTarget = function(){
+var sum=st.inv.filter(function(x){return st.sel.indexOf(x.uid)>-1;}).reduce(function(a,b){return a+b.p;},0);
+var list=NFTS.filter(function(x){return x.p>sum;});
+openM('Выберите цель'+list.map(function(x){return ''+x.i+''+x.n+''+x.p+' GRAM';}).join('')+'Закрыть');
+};
+window.setT = function(id){ st.target=NFTS.find(function(x){return x.id===id;}); closeM(); render(); };
+window.doSpin = function(){
+if(st.spin) return;
+var sum=st.inv.filter(function(x){return st.sel.indexOf(x.uid)>-1;}).reduce(function(a,b){return a+b.p;},0);
+if(sum<=0) return toast('Выберите NFT подарок');
+if(!st.target || st.target.p<=sum) return toast('Выберите цель дороже ставки');
+var ch=Math.min(85,Math.max(1,(sum/st.target.p)85));
+var win=Math.random()100<=ch;
+st.spin=true;
+var deg=win?(Math.random()ch3.6):(ch3.6+Math.random()(100-ch)*3.6);
+st.ang=st.ang+1440+(360-deg-(st.ang%360));
+render();
+setTimeout(function(){
+st.spin=false;
+st.inv=st.inv.filter(function(x){return st.sel.indexOf(x.uid)===-1;});
+st.sel=[];
+if(win){ st.inv.unshift({uid:Date.now(),n:st.target.n,p:st.target.p,i:st.target.i,nft:1}); toast('🎉 Успешно! Получен '+st.target.n); }
+else toast('❄️ Не повезло!');
+save(); render();
+},3600);
+};
+window.goView = function(v){ st.view=v; render(); };
+function render(){
+document.getElementById('balVal').textContent=st.bal.toFixed(2);
+var app=document.getElementById('app');
+if(st.tab==='profile'){
+var invH=st.inv.length?st.inv.map(function(x){
+return ''+x.i+''+x.n+''+x.p+' GRAM'+(x.nft?'Вывести':'')+'Продать';
+}).join(''):'Инвентарь пуст';
+app.innerHTML=''+avaHTML()+''+NAME+''+TAG+''+
+'Баланс💎 '+st.bal.toFixed(2)+' GRAMДепозитов: '+st.dep.toFixed(2)+' GRAMВывод недоступен'+
+'📜 Правила игрыКейсы дают возможность выиграть дорогие призы при их открытии в том числе нфт подарки'+
+'🎒 Инвентарь ('+st.inv.length+')'+invH+'';
+return;
+}
+if(st.view==='menu'){
+app.innerHTML='Выберите режимКейсы или улучшение NFT'+
+'🎁КейсыЕжедневный, бонусные, новые'+
+'🎄АпгрейдыУлучшить NFT до 10x';
+return;
+}
+if(st.view==='cases'){
+var cCard=function(c){
+if(c.cat==='daily'){
+var rem=Math.max(0,st.nextDaily-Date.now());
+return ''+c.i+''+c.n+''+(rem>0?'⏳ '+fmt(rem):'Бесплатно')+'';
+}
+if(c.cat==='bonus'){
+var op=!!st.bon[c.id],pct=Math.min(100,(st.dep/c.req)*100);
+return ''+c.i+''+c.n+''+(op?'Открыт':(pct>=100?'Доступно!':st.dep+'/'+c.req+' GRAM'))+'';
+}
+return ''+c.i+''+c.n+''+c.p+' GRAM';
+};
+app.innerHTML='← Назад'+
+'☀️ Ежедневный'+CASES.filter(function(x){return x.cat==='daily';}).map(cCard).join('')+''+
+'🔥 Бонусные (1 раз за депозит)'+CASES.filter(function(x){return x.cat==='bonus';}).map(cCard).join('')+''+
+'✨ Новые кейсы NEW'+CASES.filter(function(x){return x.cat==='new';}).map(cCard).join('')+''+
+'📦 Классические'+CASES.filter(function(x){return x.cat==='base';}).map(cCard).join('')+'';
+return;
+}
+if(st.view==='up'){
+var nfts=st.inv.filter(function(x){return x.nft;});
+var sum=st.inv.filter(function(x){return st.sel.indexOf(x.uid)>-1;}).reduce(function(a,b){return a+b.p;},0);
+var tp=st.target?st.target.p:0;
+var ch=(sum>0&&tp>sum)?Math.min(85,Math.max(1,(sum/tp)*85)):0;
+var list=nfts.length?nfts.map(function(x){
+var s=st.sel.indexOf(x.uid)>-1;
+return ''+x.i+''+x.n+''+x.p+' GRAM'+(s?'✅ Выбрано':'Выбрать')+'';
+}).join(''):'Нет NFT подарков. Откройте кейсы!';
+app.innerHTML='← Назад'+
+'❄️ Апгрейд NFT'+
+'🎄'+ch.toFixed(1)+'%Шанс'+
+''+
+'Ставка: '+sum.toFixed(2)+'Цель: '+(st.target?st.target.i+' '+st.target.n+' ('+st.target.p+')':'—')+''+
+'2x5x10xЦель 🎯'+
+''+(st.spin?'Крутим...':'Улучшить NFT')+''+
+'Ваши NFT подарки:'+list+'';
+}
+}
+document.getElementById('btnDep').onclick = openDeposit;
+document.getElementById('navPlay').onclick = function(){ st.tab='play'; st.view='menu'; document.getElementById('navPlay').classList.add('act'); document.getElementById('navProf').classList.remove('act'); render(); };
+document.getElementById('navProf').onclick = function(){ st.tab='profile'; document.getElementById('navProf').classList.add('act'); document.getElementById('navPlay').classList.remove('act'); render(); };
+render();
+})();
