@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>StarLightUp</title>
+<script src="https://telegram.org"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#0b0e14;color:#fff;padding-bottom:80px}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#111622;position:sticky;top:0;z-index:40;border-bottom:1px solid #1e2636}
+.uinfo{display:flex;align-items:center;gap:10px;max-width:55%}
+.ava{width:38px;height:38px;min-width:38px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#818cf8);display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;border:1px solid #38bdf8}
+.ava img{width:100%;height:100%;object-fit:cover}
+.uname{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.utag{font-size:11px;color:#8b98b0}
+.bal{display:flex;align-items:center;gap:8px;background:#182030;padding:6px 10px;border-radius:20px;border:1px solid #2a3750;font-weight:700;font-size:13px}
+.plus{background:#3b82f6;color:#fff;border:none;width:24px;height:24px;border-radius:50%;font-size:16px;font-weight:700;cursor:pointer}
+.wrap{padding:14px;max-width:480px;margin:0 auto}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.mcard{background:linear-gradient(160deg,#1a2436,#111722);border:1px solid #2a3750;border-radius:18px;padding:24px 12px;text-align:center;cursor:pointer}
+.mcard.ice{background:linear-gradient(160deg,#0c2d48,#0f172a);border-color:#38bdf8}
+.sec{display:flex;align-items:center;gap:8px;margin:16px 0 10px;font-size:15px;font-weight:800}
+.newb{background:linear-gradient(90deg,#ec4899,#8b5cf6);padding:2px 7px;border-radius:7px;font-size:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#151b26;border:1px solid #242e42;border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+.card.bon{border-color:#f59e0b66;background:linear-gradient(180deg,#1e1b18,#151b26)}
+.card.off{opacity:.45;pointer-events:none}
+.tag{display:inline-block;background:#1e2636;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;color:#38bdf8;margin-top:5px}
+.pbar{height:5px;background:#263042;border-radius:4px;overflow:hidden;margin-top:7px}
+.pfill{height:100%;background:#f59e0b}
+.upbox{background:radial-gradient(circle at top,#0c4a6e,#0b0e14 70%);border-radius:18px;padding:14px;border:1px solid #0284c766}
+.wwrap{position:relative;width:210px;height:210px;margin:14px auto}
+.tree{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:30px;z-index:10;filter:drop-shadow(0 0 8px #38bdf8)}
+.wheel{width:100%;height:100%;border-radius:50%;border:7px solid #0369a1;position:relative;transition:transform 3.5s cubic-bezier(.15,.85,.25,1)}
+.wcenter{position:absolute;inset:25px;background:#082f49;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #38bdf8}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.mbtn{background:#0c4a6e;border:1px solid #38bdf866;color:#fff;padding:8px 4px;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer}
+.btn{width:100%;padding:12px;border-radius:12px;border:none;font-weight:800;font-size:14px;cursor:pointer;margin-top:8px}
+.btn:disabled{opacity:.5}
+.b-ice{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff}
+.b-pri{background:#3b82f6;color:#fff}
+.b-out{background:transparent;border:1px solid #334155;color:#fff}
+.b-sm{padding:6px 8px;font-size:12px;border-radius:8px;margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:90;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.mbox{background:#131924;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px;max-height:85vh;overflow-y:auto;border-top:1px solid #2b364d}
+.inp{width:100%;padding:11px;border-radius:10px;border:1px solid #2e3a52;background:#0b0e14;color:#fff;font-size:14px;margin-top:8px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#111622;border-top:1px solid #222b3d;display:flex;justify-content:space-around;padding:10px 0;z-index:50}
+.nbtn{background:none;border:none;color:#8b98b0;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.nbtn.act{color:#38bdf8}
+.toast{position:fixed;top:65px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #38bdf8;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;z-index:150;display:none;text-align:center}
+.back{background:#1e2636;border:none;color:#fff;padding:6px 12px;border-radius:9px;font-weight:600;cursor:pointer;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="uinfo">
+    <div class="ava" id="uAva">P</div>
+    <div style="overflow:hidden">
+      <div class="uname" id="uName">Player</div>
+      <div class="utag" id="uTag">Telegram</div>
+    </div>
+  </div>
+  <div class="bal">
+    <span>💎 <span id="balVal">0.00</span> GRAM</span>
+    <button class="plus" id="btnDep">+</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="wrap" id="app"></div>
+
+<div class="nav">
+  <button class="nbtn act" id="navPlay"><span>🎮</span>Играть</button>
+  <button class="nbtn" id="navProf"><span>👤</span>Профиль</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox" id="mBody"></div>
+</div>
+
+<script>
+(function(){
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if(tg){ tg.expand(); tg.ready(); }
+
+  var u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+  var UID = u && u.id ? String(u.id) : 'guest';
+  var NAME = u ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Player') : 'Player';
+  var TAG = u && u.username ? '@' + u.username : (u ? 'ID: ' + u.id : 'Профиль Telegram');
+  var PHOTO = u && u.photo_url ? u.photo_url : '';
+
+  function avaHTML(){
+    var ch = (NAME[0] || 'P').toUpperCase();
+    return PHOTO ? '<img src="'+PHOTO+'" onerror="this.parentNode.textContent=\''+ch+'\'">' : ch;
+  }
+
+  document.getElementById('uName').textContent = NAME;
+  document.getElementById('uTag').textContent = TAG;
+  document.getElementById('uAva').innerHTML = avaHTML();
+
+  var KEY = 'slu_data_' + UID;
+  var DAY_MS = 86400000;
+
+  var NFTS = [
+    {id:'hl',n:'Heart Locket',p:1859.06,i:'💖',nft:1},
+    {id:'lb',n:'Loot Bag',p:802.3,i:'🎒',nft:1},
+    {id:'ma',n:'Mighty Arm',p:418.5,i:'💪',nft:1},
+    {id:'pb',n:'Perfume Bottle',p:114.15,i:'🧴',nft:1},
+    {id:'kf',n:'Kissed Frog',p:93.89,i:'🐸',nft:1},
+    {id:'nh',n:'Neko Helmet',p:62.24,i:'🐱',nft:1},
+    {id:'dr',n:'Diamond Ring',p:59.9,i:'💍',nft:1},
+    {id:'tb',n:'Toy Bear',p:51.05,i:'🧸',nft:1},
+    {id:'er',n:'Eternal Rose',p:49.69,i:'🌹',nft:1},
+    {id:'bb',n:'Bling Binky',p:47.8,i:'👶',nft:1},
+    {id:'cc',n:'Cupid Charm',p:39.13,i:'💘',nft:1},
+    {id:'lp',n:'Love Potion',p:28.23,i:'🧪',nft:1},
+    {id:'id',n:'Ionic Dryer',p:27.39,i:'💇‍♀️',nft:1},
+    {id:'lc',n:'Love Candle',p:25.91,i:'🕯️',nft:1},
+    {id:'jb',n:'Jelly Bunny',p:24.7,i:'🐰',nft:1},
+    {id:'vb',n:'Valentine Box',p:23.64,i:'💝',nft:1},
+    {id:'bx',n:'Berry Box',p:18.5,i:'🍓',nft:1},
+    {id:'sd',n:'Snoop Dogg',p:12.0,i:'🕶️',nft:1},
+    {id:'ir',n:'Instant Ramen',p:6.0,i:'🍜',nft:1}
+  ];
+
+  var CASES = [
+    {id:'daily',cat:'daily',n:'Ежедневный',p:0,i:'🎁',items:[{n:'1 GRAM',p:1,i:'💎',nft:0},{n:'Instant Ramen',p:6,i:'🍜',nft:1},{n:'Мишка TG',p:1.5,i:'🧸',nft:0}]},
+    {id:'d5',cat:'bonus',req:5,n:'Депозит 5 GRAM',i:'🧰',items:[{n:'Instant Ramen',p:6,i:'🍜',nft:1},{n:'5 GRAM',p:5,i:'💎',nft:0}]},
+    {id:'d10',cat:'bonus',req:10,n:'Депозит 10 GRAM',i:'🧰',items:[{n:'Snoop Dogg',p:12,i:'🕶️',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
+    {id:'d50',cat:'bonus',req:50,n:'Депозит 50 GRAM',i:'👑',items:[{n:'Toy Bear',p:51.05,i:'🧸',nft:1},{n:'Love Candle',p:25.91,i:'🕯️',nft:1}]},
+    {id:'d100',cat:'bonus',req:100,n:'Депозит 100 GRAM',i:'💎',items:[{n:'Loot Bag',p:802.3,i:'🎒',nft:1},{n:'Mighty Arm',p:418.5,i:'💪',nft:1},{n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Bling Binky',p:47.8,i:'👶',nft:1},{n:'Love Candle',p:25.91,i:'🕯️',nft:1},{n:'Jelly Bunny',p:24.7,i:'🐰',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1},{n:'Snoop Dogg',p:12,i:'🕶️',nft:1}]},
+    {id:'dubai',cat:'new',n:'DUBAI',p:99.9,i:'🏙️',items:[{n:'Heart Locket',p:1859.06,i:'💖',nft:1},{n:'Loot Bag',p:802.3,i:'🎒',nft:1},{n:'Diamond Ring',p:59.9,i:'💍',nft:1}]},
+    {id:'black',cat:'new',n:'BLACK',p:40,i:'🖤',items:[{n:'Mighty Arm',p:418.5,i:'💪',nft:1},{n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Snoop Dogg',p:12,i:'🕶️',nft:1}]},
+    {id:'rom',cat:'new',n:'Романтик',p:20,i:'💘',items:[{n:'Heart Locket',p:1859.06,i:'💖',nft:1},{n:'Perfume Bottle',p:114.15,i:'🧴',nft:1},{n:'Kissed Frog',p:93.89,i:'🐸',nft:1},{n:'Neko Helmet',p:62.24,i:'🐱',nft:1},{n:'Diamond Ring',p:59.9,i:'💍',nft:1},{n:'Toy Bear',p:51.05,i:'🧸',nft:1},{n:'Eternal Rose',p:49.69,i:'🌹',nft:1},{n:'Cupid Charm',p:39.13,i:'💘',nft:1},{n:'35 GRAM',p:35,i:'💎',nft:0},{n:'Love Potion',p:28.23,i:'🧪',nft:1},{n:'Ionic Dryer',p:27.39,i:'💇‍♀️',nft:1},{n:'Love Candle',p:25.91,i:'🕯️',nft:1},{n:'Valentine Box',p:23.64,i:'💝',nft:1},{n:'Berry Box',p:18.5,i:'🍓',nft:1}]},
+    {id:'bony',cat:'new',n:'Костлявый',p:15,i:'💀',items:[{n:'Kissed Frog',p:93.89,i:'🐸',nft:1},{n:'Love Potion',p:28.23,i:'🧪',nft:1},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
+    {id:'cryp',cat:'new',n:'CRYPTO',p:13.5,i:'🚀',items:[{n:'Loot Bag',p:802.3,i:'🎒',nft:1},{n:'35 GRAM',p:35,i:'💎',nft:0},{n:'Instant Ramen',p:6,i:'🍜',nft:1}]},
